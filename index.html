@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RDS Earning - User Panel</title>
+<style>
+body{font-family:Inter,sans-serif;background:#f6f8fb;color:#111;margin:0;padding:0}
+.wrap{max-width:600px;margin:20px auto;padding:12px}
+h1{font-size:1.4rem;margin-bottom:14px;text-align:center}
+input{width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #ccc}
+button{padding:10px 14px;border:none;border-radius:8px;background:#0ea5a4;color:#fff;cursor:pointer;margin-bottom:10px}
+.taskCard{background:#fff;padding:12px;margin-bottom:10px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.05)}
+.reward{color:green;font-weight:600;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>RDS Earning</h1>
+
+<div id="authCard">
+<input id="email" placeholder="Email">
+<input id="password" placeholder="Password" type="password">
+<button id="signupBtn">Sign Up</button>
+<button id="loginBtn">Login</button>
+<div id="authMsg"></div>
+</div>
+
+<div id="tasksContainer" style="display:none">
+<h2>Your Tasks</h2>
+<div id="tasksList"></div>
+<button id="logoutBtn" style="background:#e11d48">Logout</button>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+<script>
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyA0uzJ70wpUuFrpXrTLyBm6wOOdDFKg3DE",
+  authDomain: "rds-earning-bot.firebaseapp.com",
+  databaseURL: "https://rds-earning-bot-default-rtdb.firebaseio.com",
+  projectId: "rds-earning-bot",
+  storageBucket: "rds-earning-bot.firebasestorage.app",
+  messagingSenderId: "786790256335",
+  appId: "1:786790256335:web:23da9bc1b093968fbd71ba",
+  measurementId: "G-51FMQFH3N9"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+// Dummy tasks
+const tasks = Array.from({length:10},(_,i)=>({title:`Task ${i+1}`,reward:1.5,link:'https://otieu.com/4/10007498'}));
+
+const emailInput = document.getElementById('email');
+const passInput = document.getElementById('password');
+const authMsg = document.getElementById('authMsg');
+const authCard = document.getElementById('authCard');
+const tasksContainer = document.getElementById('tasksContainer');
+const tasksList = document.getElementById('tasksList');
+
+// Sign Up
+document.getElementById('signupBtn').addEventListener('click',()=>{
+  const email=emailInput.value.trim();
+  const pass=passInput.value;
+  if(!email||!pass){authMsg.innerText='Enter email and password';return;}
+  auth.createUserWithEmailAndPassword(email,pass)
+    .then(cred=>{authMsg.innerText='Sign Up Success';showTasks(cred.user.uid)})
+    .catch(err=>authMsg.innerText='Error: '+err.message);
+});
+
+// Login
+document.getElementById('loginBtn').addEventListener('click',()=>{
+  const email=emailInput.value.trim();
+  const pass=passInput.value;
+  if(!email||!pass){authMsg.innerText='Enter email and password';return;}
+  auth.signInWithEmailAndPassword(email,pass)
+    .then(cred=>showTasks(cred.user.uid))
+    .catch(err=>authMsg.innerText='Error: '+err.message);
+});
+
+// Logout
+document.getElementById('logoutBtn').addEventListener('click',()=>{
+  auth.signOut().then(()=>{tasksContainer.style.display='none';authCard.style.display='block';authMsg.innerText='Logged out';});
+});
+
+// Render tasks
+function showTasks(uid){
+  authCard.style.display='none';
+  tasksContainer.style.display='block';
+  tasksList.innerHTML='';
+  tasks.forEach((t,i)=>{
+    const div=document.createElement('div');
+    div.className='taskCard';
+    div.innerHTML=`<strong>${t.title}</strong> <span class="reward">${t.reward} TK</span><br>
+                   <button onclick="startTask('${uid}',${i})">Start Task</button>`;
+    tasksList.appendChild(div);
+  });
+}
+
+// Start task
+function startTask(uid,index){
+  const task=tasks[index];
+  window.open(task.link,'_blank');
+  const submissionData={task:task.title,reward:task.reward,userID:uid,status:'pending',timestamp:Date.now()};
+  db.ref('tasks_submissions').push(submissionData)
+    .then(()=>alert(task.title+' submitted successfully!'))
+    .catch(err=>alert('Error: '+err.message));
+}
+</script>
+</body>
+</html>
